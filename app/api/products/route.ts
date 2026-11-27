@@ -5,8 +5,6 @@ import { Product } from '@/types'
 // Never cache this route: the sheet can change at any time
 export const dynamic = 'force-dynamic'
 
-
-
 function generateProductID(): string {
   return `PROD-${Date.now().toString(36).toUpperCase()}`
 }
@@ -25,11 +23,11 @@ export async function GET(request: Request) {
 
     const rows = await readSheet('Products')
 
-    // Sheets return every cell as a string, so convert Price to a number
+    // Sheets return every cell as a string, so convert Price to a number and Blazers to array
     let products = rows.map((row) => ({
       ...row,
       Price: Number(row.Price) || 0,
-    
+      Matching_Blazers: row.Matching_Blazers ? String(row.Matching_Blazers).split(',').map((url: string) => url.trim()).filter(Boolean) : [],
     }))
 
     if (category) {
@@ -50,6 +48,7 @@ export async function GET(request: Request) {
     return createErrorResponse(errorText('Failed to read products', error), 500)
   }
 }
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -58,8 +57,8 @@ export async function POST(request: Request) {
     if (body.bulk && Array.isArray(body.bulk)) {
       const productsToInsert = body.bulk.map((item: any) => {
         const price = Number(item.Price);
-        if (!item.Product_Name || !item.Category || Number.isNaN(price)) {
-          throw new Error('Missing required fields in one or more products');
+        if (!item.Product_Name || !item.Category || Number.isNaN(price) || !item.Tie_Image_URL) {
+          throw new Error('Missing required fields (Name, Category, Price, Tie Image) in one or more products');
         }
         return {
           Product_ID: generateProductID(),
@@ -67,7 +66,8 @@ export async function POST(request: Request) {
           Category: item.Category,
           Price: price,
           Description: item.Description || '',
-          Image_URL: item.Image_URL || '',
+          Tie_Image_URL: item.Tie_Image_URL,
+          Matching_Blazers: Array.isArray(item.Matching_Blazers) ? item.Matching_Blazers.join(',') : (item.Matching_Blazers || ''),
         };
       });
 
@@ -81,17 +81,19 @@ export async function POST(request: Request) {
     // Handle Single Insert
     const price = Number(body.Price);
 
-    if (!body.Product_Name || !body.Category || Number.isNaN(price)) {
-      return createErrorResponse('Missing required fields', 400);
+    if (!body.Product_Name || !body.Category || Number.isNaN(price) || !body.Tie_Image_URL) {
+      return createErrorResponse('Missing required fields (Name, Category, Price, Tie Image)', 400);
     }
 
-    const product: Product = {
+    const product = {
       Product_ID: generateProductID(),
       Product_Name: body.Product_Name,
       Category: body.Category,
       Price: price,
       Description: body.Description || '',
-      Image_URL: body.Image_URL || '',
+      Tie_Image_URL: body.Tie_Image_URL,
+      // Store array as comma-separated string for Google Sheets
+      Matching_Blazers: Array.isArray(body.Matching_Blazers) ? body.Matching_Blazers.join(',') : (body.Matching_Blazers || ''),
     };
 
     await addRowToSheet('Products', product as any);

@@ -8,7 +8,8 @@ const REQUIRED_SHEETS = {
     'Category',
     'Price',
     'Description',
-    'Image_URL',
+    'Tie_Image_URL',
+    'Matching_Blazers',
   ],
   'Orders': [
     'Order_ID',
@@ -18,7 +19,6 @@ const REQUIRED_SHEETS = {
     'Location',
     'Product_ID',
     'Product_Name',
-    'Size',
     'Quantity',
     'Unit_Price',
     'Total_Price',

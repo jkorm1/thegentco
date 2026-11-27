@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Menu, X, LogIn, Search, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "../landing/CartContext";
@@ -14,6 +15,7 @@ export function Navigation({ onLoginClick }: NavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { totalItems } = useCart();
+  const router = useRouter();
 
   const navItems = [
     { label: "Showcase", href: "#showcase" },
@@ -26,10 +28,14 @@ export function Navigation({ onLoginClick }: NavigationProps) {
   const handleNavClick = (href: string) => {
     const id = href.replace("#", "");
     const element = document.getElementById(id);
+
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
-      setIsOpen(false);
+    } else {
+      // If the element isn't on the current page, route home and scroll
+      router.push(`/${href}`);
     }
+    setIsOpen(false);
   };
 
   return (
@@ -48,7 +54,7 @@ export function Navigation({ onLoginClick }: NavigationProps) {
                   />
                 </div>
                 <span className="text-lg font-bold text-accent hidden sm:inline">
-                  SUPREME
+                  THE GENT CO
                 </span>
               </Link>
             </div>

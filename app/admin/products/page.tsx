@@ -15,13 +15,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-const PRODUCT_CATEGORIES = ["Slippers", "Sneakers", "Shoes"];
+const PRODUCT_CATEGORIES = ["Neckties", "Bow Ties", "Skinny Ties"];
 const defaultProduct = {
   Product_Name: "",
   Category: "",
   Price: 0,
   Description: "",
-  Image_URL: "",
+  Tie_Image_URL: "",
+  Matching_Blazers: [] as string[],
 };
 
 export default function ProductsPage() {
@@ -79,7 +80,10 @@ export default function ProductsPage() {
       Category: product.Category,
       Price: product.Price,
       Description: product.Description || "",
-      Image_URL: product.Image_URL || "",
+      Tie_Image_URL: product.Tie_Image_URL || "",
+      Matching_Blazers: Array.isArray(product.Matching_Blazers)
+        ? product.Matching_Blazers
+        : [],
     });
     setIsDialogOpen(true);
   };
@@ -114,22 +118,86 @@ export default function ProductsPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
+    if (name === "Matching_Blazers") return;
     setFormData((prev) => ({
       ...prev,
       [name]: name === "Price" ? parseFloat(value) || 0 : value,
     }));
   };
 
+  const handleAddBlazer = () => {
+    setFormData((prev) => ({
+      ...prev,
+      Matching_Blazers: [...prev.Matching_Blazers, ""],
+    }));
+  };
+
+  const handleRemoveBlazer = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      Matching_Blazers: prev.Matching_Blazers.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleBlazerChange = (index: number, value: string) => {
+    setFormData((prev) => {
+      const updatedBlazers = [...prev.Matching_Blazers];
+      updatedBlazers[index] = value;
+      return { ...prev, Matching_Blazers: updatedBlazers };
+    });
+  };
   const handleBulkChange = (
     index: number,
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
+    if (name === "Matching_Blazers") return;
     setBulkProducts((prev) => {
       const updated = [...prev];
       updated[index] = {
         ...updated[index],
         [name]: name === "Price" ? parseFloat(value) || 0 : value,
+      };
+      return updated;
+    });
+  };
+
+  const handleAddBulkBlazer = (prodIndex: number) => {
+    setBulkProducts((prev) => {
+      const updated = [...prev];
+      updated[prodIndex] = {
+        ...updated[prodIndex],
+        Matching_Blazers: [...(updated[prodIndex].Matching_Blazers || []), ""],
+      };
+      return updated;
+    });
+  };
+
+  const handleRemoveBulkBlazer = (prodIndex: number, blazerIndex: number) => {
+    setBulkProducts((prev) => {
+      const updated = [...prev];
+      updated[prodIndex] = {
+        ...updated[prodIndex],
+        Matching_Blazers: updated[prodIndex].Matching_Blazers.filter(
+          (_, i) => i !== blazerIndex,
+        ),
+      };
+      return updated;
+    });
+  };
+
+  const handleBulkBlazerChange = (
+    prodIndex: number,
+    blazerIndex: number,
+    value: string,
+  ) => {
+    setBulkProducts((prev) => {
+      const updated = [...prev];
+      const blazers = [...(updated[prodIndex].Matching_Blazers || [])];
+      blazers[blazerIndex] = value;
+      updated[prodIndex] = {
+        ...updated[prodIndex],
+        Matching_Blazers: blazers,
       };
       return updated;
     });
@@ -224,9 +292,7 @@ export default function ProductsPage() {
       >
         <div>
           <h1 className="text-3xl font-bold text-primary">Products</h1>
-          <p className="text-foreground/60 mt-1">
-            Manage your product inventory
-          </p>
+          <p className="text-foreground/60 mt-1">Manage your tie inventory</p>
         </div>
         <div className="flex gap-2 text-primary">
           <Button
@@ -242,7 +308,7 @@ export default function ProductsPage() {
             className="flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Add Product
+            Add Tie
           </Button>
         </div>
       </motion.div>
@@ -270,7 +336,7 @@ export default function ProductsPage() {
           </div>
         ) : products.length === 0 ? (
           <div className="p-8 text-center text-foreground/60">
-            No products found. Add your first product to get started.
+            No products found. Add your first tie to get started.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -278,7 +344,7 @@ export default function ProductsPage() {
               <thead>
                 <tr className="border-b border-border bg-primary/5">
                   <th className="px-6 py-3 text-left font-semibold text-primary">
-                    Product
+                    Tie
                   </th>
                   <th className="px-6 py-3 text-left font-semibold text-primary">
                     Category
@@ -299,9 +365,9 @@ export default function ProductsPage() {
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        {product.Image_URL && (
+                        {product.Tie_Image_URL && (
                           <img
-                            src={product.Image_URL}
+                            src={product.Tie_Image_URL}
                             alt={product.Product_Name}
                             className="w-10 h-10 rounded object-cover"
                           />
@@ -317,6 +383,21 @@ export default function ProductsPage() {
                               ? "..."
                               : ""}
                           </p>
+                          {Array.isArray(product.Matching_Blazers) &&
+                            product.Matching_Blazers.length > 0 && (
+                              <div className="flex gap-1 mt-1">
+                                {product.Matching_Blazers.map(
+                                  (url: string, i: number) => (
+                                    <img
+                                      key={i}
+                                      src={url}
+                                      alt={`Match ${i + 1}`}
+                                      className="w-6 h-6 rounded object-cover border border-border"
+                                    />
+                                  ),
+                                )}
+                              </div>
+                            )}
                         </div>
                       </div>
                     </td>
@@ -358,10 +439,10 @@ export default function ProductsPage() {
           <DialogHeader>
             <DialogTitle>
               {isEditing
-                ? "Edit Product"
+                ? "Edit Tie"
                 : isBulkMode
-                  ? "Bulk Add Products"
-                  : "Add New Product"}
+                  ? "Bulk Add Ties"
+                  : "Add New Tie"}
             </DialogTitle>
           </DialogHeader>
 
@@ -374,7 +455,7 @@ export default function ProductsPage() {
                 >
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold text-primary">
-                      Product {index + 1}
+                      Tie {index + 1}
                     </h3>
                     {bulkProducts.length > 1 && (
                       <button
@@ -387,7 +468,7 @@ export default function ProductsPage() {
                     )}
                   </div>
                   <div>
-                    <Label>Product Name *</Label>
+                    <Label>Tie Name *</Label>
                     <Input
                       name="Product_Name"
                       value={prod.Product_Name}
@@ -413,7 +494,7 @@ export default function ProductsPage() {
                     </select>
                   </div>
                   <div>
-                    <Label>Price (GHS) *</Label>
+                    <Label>price (GHS) *</Label>
                     <Input
                       name="Price"
                       type="number"
@@ -434,13 +515,52 @@ export default function ProductsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Image URL</Label>
+                    <Label>Main Tie Image URL *</Label>
                     <Input
-                      name="Image_URL"
+                      name="Tie_Image_URL"
                       type="url"
-                      value={prod.Image_URL}
+                      value={prod.Tie_Image_URL}
                       onChange={(e) => handleBulkChange(index, e)}
+                      required
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Matching Blazers Image URLs</Label>
+                    {(prod.Matching_Blazers || []).map(
+                      (url: string, bIndex: number) => (
+                        <div key={bIndex} className="flex gap-2 items-center">
+                          <Input
+                            type="url"
+                            value={url}
+                            onChange={(e) =>
+                              handleBulkBlazerChange(
+                                index,
+                                bIndex,
+                                e.target.value,
+                              )
+                            }
+                            placeholder={`Blazer ${bIndex + 1} Image URL`}
+                            className="flex-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRemoveBulkBlazer(index, bIndex)
+                            }
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ),
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleAddBulkBlazer(index)}
+                      className="text-sm text-primary hover:underline flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" /> Add Matching Blazer
+                    </button>
                   </div>
                 </div>
               ))}
@@ -449,7 +569,7 @@ export default function ProductsPage() {
                 onClick={addBulkRow}
                 className="w-full py-2 border-2 border-dashed border-border rounded-lg text-foreground/60 hover:text-primary hover:border-primary flex items-center justify-center gap-2"
               >
-                <Plus className="w-4 h-4" /> Add Another Product
+                <Plus className="w-4 h-4" /> Add Another Tie
               </button>
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button
@@ -460,14 +580,14 @@ export default function ProductsPage() {
                   Cancel
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Saving..." : "Add All Products"}
+                  {isSubmitting ? "Saving..." : "Add All Ties"}
                 </Button>
               </div>
             </form>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="Product_Name">Product Name *</Label>
+                <Label htmlFor="Product_Name">Tie Name *</Label>
                 <Input
                   id="Product_Name"
                   name="Product_Name"
@@ -522,17 +642,49 @@ export default function ProductsPage() {
               </div>
 
               <div>
-                <Label htmlFor="Image_URL">Image URL</Label>
+                <Label htmlFor="Tie_Image_URL">Main Tie Image URL *</Label>
                 <Input
-                  id="Image_URL"
-                  name="Image_URL"
+                  id="Tie_Image_URL"
+                  name="Tie_Image_URL"
                   type="url"
-                  value={formData.Image_URL}
+                  value={formData.Tie_Image_URL}
                   onChange={handleChange}
-                  placeholder="https://example.com/image.jpg"
+                  placeholder="https://example.com/tie.jpg"
                   pattern="https?://.+"
                   title="Please enter a valid URL starting with http:// or https://"
+                  required
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Matching Blazers Image URLs</Label>
+                {(formData.Matching_Blazers as string[]).map((url, index) => (
+                  <div key={index} className="flex gap-2 items-center">
+                    <Input
+                      type="url"
+                      value={url}
+                      onChange={(e) =>
+                        handleBlazerChange(index, e.target.value)
+                      }
+                      placeholder={`Blazer ${index + 1} Image URL`}
+                      className="flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBlazer(index)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleAddBlazer}
+                  className="text-sm text-primary hover:underline flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" /> Add Matching Blazer
+                </button>
               </div>
 
               <div className="flex justify-end gap-2 pt-4 border-t">
@@ -547,8 +699,8 @@ export default function ProductsPage() {
                   {isSubmitting
                     ? "Saving..."
                     : isEditing
-                      ? "Update Product"
-                      : "Add Product"}
+                      ? "Update Tie"
+                      : "Add Tie"}
                 </Button>
               </div>
             </form>

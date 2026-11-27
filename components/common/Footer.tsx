@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import { motion } from 'framer-motion'
-import { Heart } from 'lucide-react'
+import { motion } from "framer-motion";
+import { Heart } from "lucide-react";
 
 export function Footer() {
   return (
@@ -19,10 +19,13 @@ export function Footer() {
               <div className="w-10 h-10 border-2 border-accent flex items-center justify-center rounded">
                 <span className="text-sm font-bold text-accent">SC</span>
               </div>
-              <h3 className="text-lg font-bold text-white font-serif">SUPREME COLLECTIONS</h3>
+              <h3 className="text-lg font-bold text-white font-serif">
+                SUPREME COLLECTIONS
+              </h3>
             </div>
             <p className="text-sm text-white/80">
-              Step In Excellence. Premium men&apos;s shoes and authentic Ghana-made slippers.
+              Step In Excellence. Premium men&apos;s shoes and authentic
+              Ghana-made slippers.
             </p>
           </motion.div>
 
@@ -35,9 +38,12 @@ export function Footer() {
           >
             <h4 className="font-semibold text-white mb-4">Quick Links</h4>
             <ul className="space-y-2 text-sm">
-              {['About Us', 'Products', 'FAQ', 'Support'].map((link) => (
+              {["About Us", "Products", "FAQ", "Support"].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-white/70 hover:text-accent transition-colors">
+                  <a
+                    href="#"
+                    className="text-white/70 hover:text-accent transition-colors"
+                  >
                     {link}
                   </a>
                 </li>
@@ -54,13 +60,18 @@ export function Footer() {
           >
             <h4 className="font-semibold text-white mb-4">Support</h4>
             <ul className="space-y-2 text-sm">
-              {['Contact Us', 'Shipping Info', 'Returns', 'Warranty'].map((link) => (
-                <li key={link}>
-                  <a href="#" className="text-white/70 hover:text-accent transition-colors">
-                    {link}
-                  </a>
-                </li>
-              ))}
+              {["Contact Us", "Shipping Info", "Returns", "Warranty"].map(
+                (link) => (
+                  <li key={link}>
+                    <a
+                      href="#"
+                      className="text-white/70 hover:text-accent transition-colors"
+                    >
+                      {link}
+                    </a>
+                  </li>
+                ),
+              )}
             </ul>
           </motion.div>
 
@@ -73,9 +84,17 @@ export function Footer() {
           >
             <h4 className="font-semibold text-white mb-4">Legal</h4>
             <ul className="space-y-2 text-sm">
-              {['Privacy Policy', 'Terms of Service', 'Cookie Policy', 'Sitemap'].map((link) => (
+              {[
+                "Privacy Policy",
+                "Terms of Service",
+                "Cookie Policy",
+                "Sitemap",
+              ].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-white/70 hover:text-accent transition-colors">
+                  <a
+                    href="#"
+                    className="text-white/70 hover:text-accent transition-colors"
+                  >
                     {link}
                   </a>
                 </li>
@@ -86,14 +105,13 @@ export function Footer() {
 
         {/* Bottom */}
         <div className="border-t border-white/20 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-white/70">
-          <p>
-            &copy; 2024 Supreme Collections. All rights reserved.
-          </p>
+          <p>&copy; 2024 Supreme Collections. All rights reserved.</p>
           <p className="flex items-center gap-1 mt-4 md:mt-0">
-            Made with <Heart className="w-4 h-4 text-accent fill-accent" /> in Ghana
+            Made with <Heart className="w-4 h-4 text-accent fill-accent" /> in
+            Ghana
           </p>
         </div>
       </div>
     </footer>
-  )
+  );
 }

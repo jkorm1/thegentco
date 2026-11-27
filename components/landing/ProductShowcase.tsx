@@ -2,18 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { Product } from "@/types";
 import { ShoppingCart, Check } from "lucide-react";
 import { useCart } from "./CartContext";
-
-const FALLBACK_SIZES = "6,7,8,9,10,11,12,13";
-
-function parseSizes(sizes?: string): string[] {
-  return (sizes || FALLBACK_SIZES)
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 // Sheet cells come back as strings and may be empty, so only treat an
 // explicit 0 (or less) as sold out.
@@ -32,19 +24,13 @@ function isTouchDevice(): boolean {
   );
 }
 
-export function ProductShowcase() {
+export function ProductShowcase({ showAll = false }: { showAll?: boolean }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Size picked on each card, keyed by Product_ID
-  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>(
-    {},
-  );
-  // Card that was tapped without a size chosen
-  const [missingSizeFor, setMissingSizeFor] = useState<string | null>(null);
   // Card that just had an item added (drives the "Added" button state)
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
-  // Card whose size panel is open on touch screens (the tap version of hover)
+  // Card whose add panel is open on touch screens (the tap version of hover)
   const [openId, setOpenId] = useState<string | null>(null);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -94,30 +80,15 @@ export function ProductShowcase() {
     };
   }, [openId]);
 
-  // Tapping the product image opens/closes its size panel on touch screens.
+  // Tapping the product image opens/closes its add panel on touch screens.
   // On desktop, hover/focus handles it, so clicks do nothing here.
   const handleTileTap = (productId: string) => {
     if (!isTouchDevice()) return;
     setOpenId((prev) => (prev === productId ? null : productId));
   };
 
-  const handleSelectSize = (
-    productId: string,
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setSelectedSizes((prev) => ({ ...prev, [productId]: e.target.value }));
-    if (missingSizeFor === productId) setMissingSizeFor(null);
-  };
-
   const handleAddToCart = (product: Product) => {
-    const size = selectedSizes[product.Product_ID]?.trim();
-
-    if (!size) {
-      setMissingSizeFor(product.Product_ID);
-      return;
-    }
-
-    addItem(product, 1, size);
+    addItem(product, 1, "One Size");
 
     setJustAddedId(product.Product_ID);
     if (addedTimer.current) clearTimeout(addedTimer.current);
@@ -175,14 +146,12 @@ export function ProductShowcase() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-x-2 gap-y-10 lg:grid-cols-3">
-          {products.map((product, index) => {
+          {(showAll ? products : products.slice(0, 3)).map((product, index) => {
             const id = product.Product_ID;
-            const selected = selectedSizes[id] || "";
-            const missing = missingSizeFor === id;
             const added = justAddedId === id;
             const soldOut = isSoldOut(product);
-            const sizeHint = parseSizes(product.Sizes);
             const open = openId === id;
+            const blazers = (product.Matching_Blazers || []) as string[];
 
             return (
               <motion.article
@@ -197,71 +166,62 @@ export function ProductShowcase() {
                 }}
                 className="group"
               >
-                {/* Image tile: tap to reveal the size panel on touch screens */}
+                {/* Image tile: tap to reveal the add panel on touch screens */}
                 <div
                   data-tile={id}
                   onClick={() => handleTileTap(id)}
-                  className="relative aspect-[4/5] overflow-hidden bg-[#f5f5f5]"
+                  className="relative aspect-[4/5] overflow-hidden bg-[#f5f5f5] flex"
                 >
-                  {product.Image_URL ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.Image_URL}
-                      alt={product.Product_Name}
-                      className={`h-full w-full object-contain p-4 mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-105 sm:p-8 ${
-                        soldOut ? "opacity-50" : ""
-                      }`}
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <p className="text-xs text-foreground/40">No Image</p>
+                  <div className="flex-1 h-full relative">
+                    {product.Tie_Image_URL ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={product.Tie_Image_URL}
+                        alt={product.Product_Name}
+                        className={`h-full w-full object-contain p-4 mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-105 sm:p-8 ${
+                          soldOut ? "opacity-50" : ""
+                        }`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <p className="text-xs text-foreground/40">No Image</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {blazers.length > 0 && (
+                    <div className="flex flex-col h-full w-[25%]">
+                      {blazers.map((url, i) => (
+                        <div key={i} className="flex-1 overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={url}
+                            alt={`Match ${i + 1} for ${product.Product_Name}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
                     </div>
                   )}
 
                   {soldOut && (
-                    <span className="absolute left-3 top-3 bg-white px-2.5 py-1 text-xs font-semibold text-foreground">
+                    <span className="absolute left-3 top-3 z-10 bg-white px-2.5 py-1 text-xs font-semibold text-foreground">
                       Sold out
                     </span>
                   )}
 
-                  {/* Quick add: hidden by default everywhere.
+                  {/* Quick add: hidden by default everywhere.Explore Luxury
                       Desktop: slides up on hover/focus.
                       Touch: slides up when the tile is tapped. */}
                   {!soldOut && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className={`absolute inset-x-2 bottom-2 rounded-xl bg-white/95 p-3 shadow-lg backdrop-blur transition-all duration-300 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100 md:group-hover:translate-y-0 md:group-hover:opacity-100 ${
+                      className={`absolute inset-x-2 bottom-2 rounded-xl bg-white/95 p-3 shadow-lg backdrop-blur transition-all duration-300 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100 md:group-hover:translate-y-0 md:group-hover:opacity-100 z-20 ${
                         open
                           ? "translate-y-0 opacity-100"
                           : "pointer-events-none translate-y-[120%] opacity-0 md:pointer-events-auto"
                       }`}
                     >
-                      <label
-                        htmlFor={`size-${id}`}
-                        className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-foreground/60"
-                      >
-                        Size
-                      </label>
-                      <input
-                        id={`size-${id}`}
-                        type="text"
-                        inputMode="numeric"
-                        placeholder={`e.g. ${sizeHint[Math.floor(sizeHint.length / 2)] ?? "9"}`}
-                        value={selected}
-                        onChange={(e) => handleSelectSize(id, e)}
-                        aria-invalid={missing}
-                        className={`w-full rounded-full border bg-transparent px-4 py-2 text-sm font-medium text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          missing
-                            ? "border-red-400"
-                            : "border-border hover:border-primary"
-                        }`}
-                      />
-                      {missing && (
-                        <p role="alert" className="mt-1.5 text-xs text-red-600">
-                          Enter a size to add this to your cart.
-                        </p>
-                      )}
-
                       <button
                         onClick={() => handleAddToCart(product)}
                         aria-live="polite"
@@ -295,6 +255,17 @@ export function ProductShowcase() {
               </motion.article>
             );
           })}
+        </div>
+      )}
+
+      {!showAll && !loading && products.length > 3 && (
+        <div className="mt-12 flex justify-center">
+          <Link
+            href="/products"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            View Full Collection
+          </Link>
         </div>
       )}
     </section>

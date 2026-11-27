@@ -16,10 +16,10 @@ function errorText(base: string, error: unknown): string {
 export async function PUT(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params
-    const body = (await request.json()) as Partial<Product>
+    const body = (await request.json()) as any
 
-    if (!body.Product_Name || !body.Category || body.Price === undefined) {
-      return createErrorResponse('Missing required fields', 400)
+    if (!body.Product_Name || !body.Category || body.Price === undefined || !body.Tie_Image_URL) {
+      return createErrorResponse('Missing required fields (Name, Category, Price, Tie Image)', 400)
     }
 
     const price = Number(body.Price)
@@ -33,7 +33,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
       Category: body.Category,
       Price: price,
       Description: body.Description || '',
-      Image_URL: body.Image_URL || '',
+      Tie_Image_URL: body.Tie_Image_URL,
+      Matching_Blazers: Array.isArray(body.Matching_Blazers) ? body.Matching_Blazers.join(',') : (body.Matching_Blazers || ''),
     }
 
     const updated = await updateRowById('Products', 'Product_ID', id, updates)
@@ -42,7 +43,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
       return createErrorResponse('Product not found', 404)
     }
 
-    return createSuccessResponse({ Product_ID: id, ...updates })
+    return createSuccessResponse({ Product_ID: id, ...updates, Matching_Blazers: body.Matching_Blazers })
   } catch (error) {
     console.error('Error updating product:', error)
     return createErrorResponse(
