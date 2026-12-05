@@ -29,9 +29,10 @@ export const PHOTOS = {
     alt: "Man in a black suit adjusting his tie",
   },
   blackWhite: {
-    src: unsplash("dLHIkzxN8sM"),
-    alt: "Man in a sharp black and white suit",
+    src: "https://plus.unsplash.com/premium_photo-1672907030834-d04f7f990528?fm=jpg&q=60&w=1600&auto=format&fit=crop&ixlib=rb-4.1.0",
+    alt: "Man in a sharp black tie and white shirt",
   },
+
   bowSuit: {
     src: unsplash("96VQupIXIlI"),
     alt: "Man wearing a tailored suit and bow tie",

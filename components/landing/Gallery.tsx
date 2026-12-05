@@ -22,7 +22,7 @@ const TILES: Tile[] = [
     caption: "Silk ties made for the moments worth dressing up for.",
     cta: "Shop ties",
     href: "#",
-    photo: PHOTOS.brownSuit,
+    photo: PHOTOS.blackWhite,
     position: "50% 30%",
     className: "col-span-2 row-span-1 lg:row-span-2",
   },
@@ -44,7 +44,7 @@ const TILES: Tile[] = [
     id: "blacktie",
     title: "Black tie",
     href: "#",
-    photo: PHOTOS.blackWhite,
+    photo: PHOTOS.brownSuit,
     className: "col-span-1",
   },
   {
