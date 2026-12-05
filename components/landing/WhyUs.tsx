@@ -46,7 +46,7 @@ export function WhyUs() {
       >
         Why choose
         <br />
-        Supreme Collections
+        The Gent Co.
       </h2>
 
       <p className="mt-6 max-w-md text-base text-neutral-300">
