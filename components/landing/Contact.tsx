@@ -17,17 +17,17 @@ const headline = Barlow_Condensed({
 type Row = { label: string; value: string; href?: string; external?: boolean };
 
 const ROWS: Row[] = [
-  { label: "Phone", value: "024 095 8968", href: "tel:0240958968" },
+  { label: "Phone", value: "050 498 4721", href: "tel:0504984721" },
   {
     label: "WhatsApp",
     value: "Chat with us",
-    href: "https://wa.me/233240958968",
+    href: "https://wa.me/233504984721",
     external: true,
   },
   {
     label: "Instagram",
-    value: "@_supreme_collections",
-    href: "https://instagram.com/_supreme_collections",
+    value: "@thegent_co",
+    href: "https://instagram.com/thegent_co",
     external: true,
   },
   { label: "Location", value: "KNUST Campus" },
