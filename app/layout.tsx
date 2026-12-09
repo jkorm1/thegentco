@@ -5,9 +5,9 @@ import "./globals.css";
 import { CartProvider } from "@/components/landing/CartContext";
 
 export const metadata: Metadata = {
-  title: "SUPREME COLLECTIONS | Premium Shoes & Slippers",
+  title: "THE GENT CO | Premium ties",
   description:
-    "Step In Excellence. Premium men's classic shoes and Ghana made slippers. Shop luxury footwear online.",
+    "THE GENT CO is a premium tie brand that offers a wide range of high-quality ties for every occasion. Our collection includes classic, modern, and trendy designs, crafted from the finest materials to ensure style and durability. Whether you're dressing for a formal event or adding a touch of elegance to your everyday look, THE GENT CO has the perfect tie for you.",
   generator: "v0.app",
 
   icons: {

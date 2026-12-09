@@ -6,7 +6,6 @@ interface OrderData {
   phone: string;
   location: string;
   productNames: string;
-  sizes: string;
   quantities: string | number;
   totalPrice: number;
   instructions: string;
@@ -43,7 +42,6 @@ export async function sendOrderNotification(data: OrderData) {
 📞 *Phone:* ${data.phone}
 📍 *Location:* ${data.location}
 📦 *Product(s):* ${data.productNames}
-📏 *Size(s):* ${data.sizes}
 🔢 *Quantity:* ${data.quantities}
 💰 *Total Price:* GHS ${data.totalPrice.toFixed(2)}
 ${data.instructions ? `📝 *Special Instructions:* ${data.instructions}` : ''}

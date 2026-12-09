@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Product } from "@/types";
-import { Plus, Edit2, Trash2, X } from "lucide-react";
+import { Plus, Edit2, Trash2, X, ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 const PRODUCT_CATEGORIES = ["Neckties", "Bow Ties", "Skinny Ties"];
+const MAX_BLAZERS = 4;
+
 const defaultProduct = {
   Product_Name: "",
   Category: "",
@@ -24,6 +26,217 @@ const defaultProduct = {
   Tie_Image_URL: "",
   Matching_Blazers: [] as string[],
 };
+
+// Uploads one file to Cloudinary through our API route and returns its URL
+async function uploadImage(file: File, folder: string): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("folder", folder);
+
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Upload failed");
+  return data.url as string;
+}
+
+type ImageFieldsProps = {
+  tieUrl: string;
+  blazers: string[];
+  onTieChange: (url: string) => void;
+  // Takes an updater so several uploads finishing at once never overwrite each other
+  onBlazersChange: (updater: (prev: string[]) => string[]) => void;
+  // +1 when an upload starts, -1 when it ends (lets the parent disable Save)
+  onBusyChange: (delta: number) => void;
+};
+
+// One tie image + its matching blazers. Used by both single and bulk mode,
+// so every tie always saves together with its own blazers.
+function ImageFields({
+  tieUrl,
+  blazers,
+  onTieChange,
+  onBlazersChange,
+  onBusyChange,
+}: ImageFieldsProps) {
+  const [tieUploading, setTieUploading] = useState(false);
+  const [blazerUploading, setBlazerUploading] = useState(false);
+  const [error, setError] = useState("");
+  const tieInputRef = useRef<HTMLInputElement>(null);
+  const blazerInputRef = useRef<HTMLInputElement>(null);
+
+  const handleTiePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allows picking the same file again later
+    if (!file) return;
+
+    setError("");
+    setTieUploading(true);
+    onBusyChange(1);
+    try {
+      const url = await uploadImage(file, "ties");
+      onTieChange(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Tie upload failed");
+    } finally {
+      setTieUploading(false);
+      onBusyChange(-1);
+    }
+  };
+
+  const handleBlazerPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (picked.length === 0) return;
+
+    const slots = MAX_BLAZERS - blazers.length;
+    if (slots <= 0) {
+      setError(`You can add up to ${MAX_BLAZERS} matching blazers.`);
+      return;
+    }
+
+    const files = picked.slice(0, slots);
+    setError(
+      picked.length > slots
+        ? `Only ${slots} more blazer(s) allowed. Extra files were skipped.`
+        : "",
+    );
+    setBlazerUploading(true);
+    onBusyChange(1);
+    try {
+      const results = await Promise.allSettled(
+        files.map((f) => uploadImage(f, "blazers")),
+      );
+      const urls = results
+        .filter(
+          (r): r is PromiseFulfilledResult<string> => r.status === "fulfilled",
+        )
+        .map((r) => r.value);
+
+      if (urls.length > 0) {
+        onBlazersChange((prev) => [...prev, ...urls]);
+      }
+      if (urls.length < files.length) {
+        setError("Some blazer images failed to upload. Please try them again.");
+      }
+    } finally {
+      setBlazerUploading(false);
+      onBusyChange(-1);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Main tie image */}
+      <div className="space-y-2">
+        <Label>Main Tie Image *</Label>
+        <div className="flex items-center gap-3">
+          <div className="w-20 h-20 rounded-lg border border-border bg-primary/5 overflow-hidden flex items-center justify-center">
+            {tieUploading ? (
+              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            ) : tieUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={tieUrl}
+                alt="Tie preview"
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <ImagePlus className="w-5 h-5 text-foreground/40" />
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <input
+              ref={tieInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleTiePick}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={tieUploading}
+              onClick={() => tieInputRef.current?.click()}
+            >
+              {tieUrl ? "Replace image" : "Choose from gallery"}
+            </Button>
+            {tieUrl && !tieUploading && (
+              <button
+                type="button"
+                onClick={() => onTieChange("")}
+                className="text-xs text-red-500 hover:text-red-700 text-left"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Matching blazers */}
+      <div className="space-y-2">
+        <Label>
+          Matching Blazers ({blazers.length}/{MAX_BLAZERS})
+        </Label>
+        <div className="flex flex-wrap gap-3">
+          {blazers.map((url, i) => (
+            <div
+              key={`${url}-${i}`}
+              className="relative w-20 h-20 rounded-lg border border-border overflow-hidden"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={url}
+                alt={`Blazer ${i + 1}`}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                aria-label={`Remove blazer ${i + 1}`}
+                onClick={() =>
+                  onBlazersChange((prev) => prev.filter((_, idx) => idx !== i))
+                }
+                className="absolute top-1 right-1 rounded-full bg-white/90 p-0.5 text-red-500 hover:text-red-700 shadow"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+
+          {blazerUploading && (
+            <div className="w-20 h-20 rounded-lg border border-dashed border-border flex items-center justify-center">
+              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            </div>
+          )}
+
+          {blazers.length < MAX_BLAZERS && !blazerUploading && (
+            <>
+              <input
+                ref={blazerInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleBlazerPick}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => blazerInputRef.current?.click()}
+                className="w-20 h-20 rounded-lg border-2 border-dashed border-border text-foreground/60 hover:text-primary hover:border-primary flex flex-col items-center justify-center gap-1 text-xs"
+              >
+                <Plus className="w-4 h-4" />
+                Add
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,6 +249,12 @@ export default function ProductsPage() {
   const [bulkProducts, setBulkProducts] = useState([{ ...defaultProduct }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  // Number of image uploads currently running (Save is disabled while > 0)
+  const [uploadingCount, setUploadingCount] = useState(0);
+
+  const handleBusyChange = (delta: number) => {
+    setUploadingCount((c) => Math.max(0, c + delta));
+  };
 
   useEffect(() => {
     async function loadProducts() {
@@ -59,7 +278,7 @@ export default function ProductsPage() {
     setIsEditing(false);
     setIsBulkMode(false);
     setEditingProduct(null);
-    setFormData({ ...defaultProduct });
+    setFormData({ ...defaultProduct, Matching_Blazers: [] });
     setIsDialogOpen(true);
   };
 
@@ -67,7 +286,7 @@ export default function ProductsPage() {
     setIsEditing(false);
     setIsBulkMode(true);
     setEditingProduct(null);
-    setBulkProducts([{ ...defaultProduct }]);
+    setBulkProducts([{ ...defaultProduct, Matching_Blazers: [] }]);
     setIsDialogOpen(true);
   };
 
@@ -114,44 +333,38 @@ export default function ProductsPage() {
     }
   };
 
+  // ---------- Single mode handlers ----------
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
-    if (name === "Matching_Blazers") return;
     setFormData((prev) => ({
       ...prev,
       [name]: name === "Price" ? parseFloat(value) || 0 : value,
     }));
   };
 
-  const handleAddBlazer = () => {
+  const handleTieChange = (url: string) => {
+    setFormData((prev) => ({ ...prev, Tie_Image_URL: url }));
+  };
+
+  const handleBlazersChange = (updater: (prev: string[]) => string[]) => {
     setFormData((prev) => ({
       ...prev,
-      Matching_Blazers: [...prev.Matching_Blazers, ""],
+      Matching_Blazers: updater(prev.Matching_Blazers),
     }));
   };
 
-  const handleRemoveBlazer = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      Matching_Blazers: prev.Matching_Blazers.filter((_, i) => i !== index),
-    }));
-  };
+  // ---------- Bulk mode handlers ----------
 
-  const handleBlazerChange = (index: number, value: string) => {
-    setFormData((prev) => {
-      const updatedBlazers = [...prev.Matching_Blazers];
-      updatedBlazers[index] = value;
-      return { ...prev, Matching_Blazers: updatedBlazers };
-    });
-  };
   const handleBulkChange = (
     index: number,
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
   ) => {
     const { name, value } = e.target;
-    if (name === "Matching_Blazers") return;
     setBulkProducts((prev) => {
       const updated = [...prev];
       updated[index] = {
@@ -162,57 +375,57 @@ export default function ProductsPage() {
     });
   };
 
-  const handleAddBulkBlazer = (prodIndex: number) => {
+  const handleBulkTieChange = (index: number, url: string) => {
     setBulkProducts((prev) => {
       const updated = [...prev];
-      updated[prodIndex] = {
-        ...updated[prodIndex],
-        Matching_Blazers: [...(updated[prodIndex].Matching_Blazers || []), ""],
-      };
+      updated[index] = { ...updated[index], Tie_Image_URL: url };
       return updated;
     });
   };
 
-  const handleRemoveBulkBlazer = (prodIndex: number, blazerIndex: number) => {
-    setBulkProducts((prev) => {
-      const updated = [...prev];
-      updated[prodIndex] = {
-        ...updated[prodIndex],
-        Matching_Blazers: updated[prodIndex].Matching_Blazers.filter(
-          (_, i) => i !== blazerIndex,
-        ),
-      };
-      return updated;
-    });
-  };
-
-  const handleBulkBlazerChange = (
-    prodIndex: number,
-    blazerIndex: number,
-    value: string,
+  const handleBulkBlazersChange = (
+    index: number,
+    updater: (prev: string[]) => string[],
   ) => {
     setBulkProducts((prev) => {
       const updated = [...prev];
-      const blazers = [...(updated[prodIndex].Matching_Blazers || [])];
-      blazers[blazerIndex] = value;
-      updated[prodIndex] = {
-        ...updated[prodIndex],
-        Matching_Blazers: blazers,
+      updated[index] = {
+        ...updated[index],
+        Matching_Blazers: updater(updated[index].Matching_Blazers || []),
       };
       return updated;
     });
   };
 
   const addBulkRow = () => {
-    setBulkProducts((prev) => [...prev, { ...defaultProduct }]);
+    setBulkProducts((prev) => [
+      ...prev,
+      { ...defaultProduct, Matching_Blazers: [] },
+    ]);
   };
 
   const removeBulkRow = (index: number) => {
     setBulkProducts((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // ---------- Submit ----------
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingCount > 0) return;
+
+    // File pickers can't use the browser's "required", so check the tie image here
+    const missingTie = isBulkMode
+      ? bulkProducts.some((p) => !p.Tie_Image_URL)
+      : !formData.Tie_Image_URL;
+    if (missingTie) {
+      setMessage({
+        type: "error",
+        text: "Please upload a main image for every tie.",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setMessage({ type: "", text: "" });
 
@@ -283,6 +496,8 @@ export default function ProductsPage() {
     }
   };
 
+  const submitDisabled = isSubmitting || uploadingCount > 0;
+
   return (
     <div className="space-y-6">
       <motion.div
@@ -298,7 +513,7 @@ export default function ProductsPage() {
           <Button
             onClick={handleBulkAdd}
             variant="outline"
-            className="flex items-center gap-2 text-pimary"
+            className="flex items-center gap-2 text-primary"
           >
             <Plus className="w-4 h-4 text-primary" />
             Bulk Add
@@ -366,6 +581,7 @@ export default function ProductsPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         {product.Tie_Image_URL && (
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={product.Tie_Image_URL}
                             alt={product.Product_Name}
@@ -388,6 +604,7 @@ export default function ProductsPage() {
                               <div className="flex gap-1 mt-1">
                                 {product.Matching_Blazers.map(
                                   (url: string, i: number) => (
+                                    // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                       key={i}
                                       src={url}
@@ -405,7 +622,7 @@ export default function ProductsPage() {
                       {product.Category}
                     </td>
                     <td className="px-6 py-4 font-semibold text-primary">
-                      GHS {product.Price.toFixed(2)}
+                      GHS {Number(product.Price).toFixed(2)}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex gap-2">
@@ -494,7 +711,7 @@ export default function ProductsPage() {
                     </select>
                   </div>
                   <div>
-                    <Label>price (GHS) *</Label>
+                    <Label>Price (GHS) *</Label>
                     <Input
                       name="Price"
                       type="number"
@@ -514,54 +731,16 @@ export default function ProductsPage() {
                       rows={2}
                     />
                   </div>
-                  <div>
-                    <Label>Main Tie Image URL *</Label>
-                    <Input
-                      name="Tie_Image_URL"
-                      type="url"
-                      value={prod.Tie_Image_URL}
-                      onChange={(e) => handleBulkChange(index, e)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Matching Blazers Image URLs</Label>
-                    {(prod.Matching_Blazers || []).map(
-                      (url: string, bIndex: number) => (
-                        <div key={bIndex} className="flex gap-2 items-center">
-                          <Input
-                            type="url"
-                            value={url}
-                            onChange={(e) =>
-                              handleBulkBlazerChange(
-                                index,
-                                bIndex,
-                                e.target.value,
-                              )
-                            }
-                            placeholder={`Blazer ${bIndex + 1} Image URL`}
-                            className="flex-1"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveBulkBlazer(index, bIndex)
-                            }
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ),
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleAddBulkBlazer(index)}
-                      className="text-sm text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" /> Add Matching Blazer
-                    </button>
-                  </div>
+
+                  <ImageFields
+                    tieUrl={prod.Tie_Image_URL}
+                    blazers={prod.Matching_Blazers || []}
+                    onTieChange={(url) => handleBulkTieChange(index, url)}
+                    onBlazersChange={(updater) =>
+                      handleBulkBlazersChange(index, updater)
+                    }
+                    onBusyChange={handleBusyChange}
+                  />
                 </div>
               ))}
               <button
@@ -579,8 +758,12 @@ export default function ProductsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Saving..." : "Add All Ties"}
+                <Button type="submit" disabled={submitDisabled}>
+                  {uploadingCount > 0
+                    ? "Uploading images..."
+                    : isSubmitting
+                      ? "Saving..."
+                      : "Add All Ties"}
                 </Button>
               </div>
             </form>
@@ -603,7 +786,12 @@ export default function ProductsPage() {
                   id="Category"
                   name="Category"
                   value={formData.Category}
-                  onChange={handleChange}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      Category: e.target.value,
+                    }))
+                  }
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   required
                 >
@@ -641,51 +829,13 @@ export default function ProductsPage() {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="Tie_Image_URL">Main Tie Image URL *</Label>
-                <Input
-                  id="Tie_Image_URL"
-                  name="Tie_Image_URL"
-                  type="url"
-                  value={formData.Tie_Image_URL}
-                  onChange={handleChange}
-                  placeholder="https://example.com/tie.jpg"
-                  pattern="https?://.+"
-                  title="Please enter a valid URL starting with http:// or https://"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Matching Blazers Image URLs</Label>
-                {(formData.Matching_Blazers as string[]).map((url, index) => (
-                  <div key={index} className="flex gap-2 items-center">
-                    <Input
-                      type="url"
-                      value={url}
-                      onChange={(e) =>
-                        handleBlazerChange(index, e.target.value)
-                      }
-                      placeholder={`Blazer ${index + 1} Image URL`}
-                      className="flex-1"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBlazer(index)}
-                      className="text-red-500 hover:text-red-700"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleAddBlazer}
-                  className="text-sm text-primary hover:underline flex items-center gap-1"
-                >
-                  <Plus className="w-3 h-3" /> Add Matching Blazer
-                </button>
-              </div>
+              <ImageFields
+                tieUrl={formData.Tie_Image_URL}
+                blazers={formData.Matching_Blazers}
+                onTieChange={handleTieChange}
+                onBlazersChange={handleBlazersChange}
+                onBusyChange={handleBusyChange}
+              />
 
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button
@@ -695,12 +845,14 @@ export default function ProductsPage() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? "Saving..."
-                    : isEditing
-                      ? "Update Tie"
-                      : "Add Tie"}
+                <Button type="submit" disabled={submitDisabled}>
+                  {uploadingCount > 0
+                    ? "Uploading images..."
+                    : isSubmitting
+                      ? "Saving..."
+                      : isEditing
+                        ? "Update Tie"
+                        : "Add Tie"}
                 </Button>
               </div>
             </form>
