@@ -24,7 +24,13 @@ function isTouchDevice(): boolean {
   );
 }
 
-export function ProductShowcase({ showAll = false }: { showAll?: boolean }) {
+export function ProductShowcase({
+  showAll = false,
+  hideBlazers = false,
+}: {
+  showAll?: boolean;
+  hideBlazers?: boolean;
+}) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -189,7 +195,7 @@ export function ProductShowcase({ showAll = false }: { showAll?: boolean }) {
                     )}
                   </div>
 
-                  {blazers.length > 0 && (
+                  {blazers.length > 0 && !hideBlazers && (
                     <div className="flex flex-col h-full w-[25%]">
                       {blazers.map((url, i) => (
                         <div key={i} className="flex-1 overflow-hidden">

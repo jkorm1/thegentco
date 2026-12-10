@@ -16,11 +16,15 @@ export function Footer() {
             viewport={{ once: true }}
           >
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 border-2 border-accent flex items-center justify-center rounded">
-                <span className="text-sm font-bold text-accent">SC</span>
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full overflow-hidden bg-white shadow-md">
+                <img
+                  src="/logo.png"
+                  alt="SC Logo"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <h3 className="text-lg font-bold text-white font-serif">
-                SUPREME COLLECTIONS
+                THE GENT CO
               </h3>
             </div>
             <p className="text-sm text-white/80">

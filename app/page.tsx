@@ -30,7 +30,7 @@ export default function Home() {
 
       {/* Sections */}
       <Hero onOrderClick={() => setIsOrderOpen(true)} />
-      <ProductShowcase />
+      <ProductShowcase hideBlazers />
       <FeaturedCollection />
       <VideoShowcase />
       <WhyUs />
